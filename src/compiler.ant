@@ -38,6 +38,185 @@ expect :: |parser: *Parser, tk: Token_Kind, message: []u8| {
     }
 }
 
+get_rule :: |parser: *Parser, tk: Token_Kind| -> ParseRule {
+    case tk {
+        TOKEN_LEFT_PAREN -> {
+            return ParseRule.{
+                group_expr,
+                call,
+                PREC_NONE
+            };
+        },
+        TOKEN_RIGHT_PAREN -> {
+            return ParseRule.{
+                nil,
+                nil,
+                PREC_NONE
+            };
+        },
+        TOKEN_LEFT_BRACE -> {
+            return ParseRule.{
+                nil,
+                nil,
+                PREC_NONE
+            };
+        },
+        TOKEN_RIGHT_BRACE -> {
+            return ParseRule.{
+                nil,
+                nil,
+                PREC_NONE
+            };
+        },
+        TOKEN_COMMA -> {
+            return ParseRule.{
+                nil,
+                nil,
+                PREC_NONE
+            };
+        },
+        TOKEN_SEMICOLON -> {
+            return ParseRule.{
+                nil,
+                nil,
+                PREC_NONE
+            };
+        },
+        TOKEN_DOT -> {
+            return ParseRule.{
+                nil,
+                dot_expr,
+                PREC_CALL
+            };
+        },
+        TOKEN_MINUS -> {
+            return ParseRule.{
+                unary_expr,
+                binary_expr,
+                PREC_TERM
+            };
+        },
+        TOKEN_PLUS -> {
+            return ParseRule.{
+                nil,
+                binary_expr,
+                PREC_TERM
+            };
+        },
+        TOKEN_SLASH -> {
+            return ParseRule.{
+                nil,
+                binary_expr,
+                PREC_FACTOR
+            };
+        },
+        TOKEN_STAR -> {
+            return ParseRule.{
+                nil,
+                binary_expr,
+                PREC_FACTOR
+            };
+        },
+        TOKEN_BANG -> {
+            return ParseRule.{
+                unary_expr,
+                nil,
+                PREC_NONE
+            };
+        },
+        TOKEN_BANG_EQUAL -> {
+            return ParseRule.{
+                nil,
+                binary,
+                PREC_EQUALITY
+            };
+        },
+        
+//< Types of Values table-equal
+  [TOKEN_EQUAL]         = {NULL,     NULL,   PREC_NONE},
+/* Compiling Expressions rules < Types of Values table-comparisons
+  [TOKEN_EQUAL_EQUAL]   = {NULL,     NULL,   PREC_NONE},
+  [TOKEN_GREATER]       = {NULL,     NULL,   PREC_NONE},
+  [TOKEN_GREATER_EQUAL] = {NULL,     NULL,   PREC_NONE},
+  [TOKEN_LESS]          = {NULL,     NULL,   PREC_NONE},
+  [TOKEN_LESS_EQUAL]    = {NULL,     NULL,   PREC_NONE},
+*/
+//> Types of Values table-comparisons
+  [TOKEN_EQUAL_EQUAL]   = {NULL,     binary, PREC_EQUALITY},
+  [TOKEN_GREATER]       = {NULL,     binary, PREC_COMPARISON},
+  [TOKEN_GREATER_EQUAL] = {NULL,     binary, PREC_COMPARISON},
+  [TOKEN_LESS]          = {NULL,     binary, PREC_COMPARISON},
+  [TOKEN_LESS_EQUAL]    = {NULL,     binary, PREC_COMPARISON},
+//< Types of Values table-comparisons
+/* Compiling Expressions rules < Global Variables table-identifier
+  [TOKEN_IDENTIFIER]    = {NULL,     NULL,   PREC_NONE},
+*/
+//> Global Variables table-identifier
+  [TOKEN_IDENTIFIER]    = {variable, NULL,   PREC_NONE},
+//< Global Variables table-identifier
+/* Compiling Expressions rules < Strings table-string
+  [TOKEN_STRING]        = {NULL,     NULL,   PREC_NONE},
+*/
+//> Strings table-string
+  [TOKEN_STRING]        = {string,   NULL,   PREC_NONE},
+//< Strings table-string
+  [TOKEN_NUMBER]        = {number,   NULL,   PREC_NONE},
+/* Compiling Expressions rules < Jumping Back and Forth table-and
+  [TOKEN_AND]           = {NULL,     NULL,   PREC_NONE},
+*/
+//> Jumping Back and Forth table-and
+  [TOKEN_AND]           = {NULL,     and_,   PREC_AND},
+//< Jumping Back and Forth table-and
+  [TOKEN_CLASS]         = {NULL,     NULL,   PREC_NONE},
+  [TOKEN_ELSE]          = {NULL,     NULL,   PREC_NONE},
+/* Compiling Expressions rules < Types of Values table-false
+  [TOKEN_FALSE]         = {NULL,     NULL,   PREC_NONE},
+*/
+//> Types of Values table-false
+  [TOKEN_FALSE]         = {literal,  NULL,   PREC_NONE},
+//< Types of Values table-false
+  [TOKEN_FOR]           = {NULL,     NULL,   PREC_NONE},
+  [TOKEN_FUN]           = {NULL,     NULL,   PREC_NONE},
+  [TOKEN_IF]            = {NULL,     NULL,   PREC_NONE},
+/* Compiling Expressions rules < Types of Values table-nil
+  [TOKEN_NIL]           = {NULL,     NULL,   PREC_NONE},
+*/
+//> Types of Values table-nil
+  [TOKEN_NIL]           = {literal,  NULL,   PREC_NONE},
+//< Types of Values table-nil
+/* Compiling Expressions rules < Jumping Back and Forth table-or
+  [TOKEN_OR]            = {NULL,     NULL,   PREC_NONE},
+*/
+//> Jumping Back and Forth table-or
+  [TOKEN_OR]            = {NULL,     or_,    PREC_OR},
+//< Jumping Back and Forth table-or
+  [TOKEN_PRINT]         = {NULL,     NULL,   PREC_NONE},
+  [TOKEN_RETURN]        = {NULL,     NULL,   PREC_NONE},
+/* Compiling Expressions rules < Superclasses table-super
+  [TOKEN_SUPER]         = {NULL,     NULL,   PREC_NONE},
+*/
+//> Superclasses table-super
+  [TOKEN_SUPER]         = {super_,   NULL,   PREC_NONE},
+//< Superclasses table-super
+/* Compiling Expressions rules < Methods and Initializers table-this
+  [TOKEN_THIS]          = {NULL,     NULL,   PREC_NONE},
+*/
+//> Methods and Initializers table-this
+  [TOKEN_THIS]          = {this_,    NULL,   PREC_NONE},
+//< Methods and Initializers table-this
+/* Compiling Expressions rules < Types of Values table-true
+  [TOKEN_TRUE]          = {NULL,     NULL,   PREC_NONE},
+*/
+//> Types of Values table-true
+  [TOKEN_TRUE]          = {literal,  NULL,   PREC_NONE},
+//< Types of Values table-true
+  [TOKEN_VAR]           = {NULL,     NULL,   PREC_NONE},
+  [TOKEN_WHILE]         = {NULL,     NULL,   PREC_NONE},
+  [TOKEN_ERROR]         = {NULL,     NULL,   PREC_NONE},
+  [TOKEN_EOF]           = {NULL,     NULL,   PREC_NONE},
+};
+}
+
 emit_byte :: |ctxt: *Ctxt, byte: u8| {
     write_chunk(ctxt.*.compiler.compiling_chunk, byte, ctxt.*.compiler.parser.previous.line);
 }
@@ -64,10 +243,6 @@ group_expr :: |ctxt: *Ctxt| {
         TOKEN_RIGHT_PAREN,
         "expected `)` after expression"
     );
-}
-
-atom_expr :: |ctxt: *Ctxt| {
-
 }
 
 unary_expr :: |ctxt: *Ctxt| {
@@ -104,7 +279,7 @@ binary_expr :: |ctxt: *Ctxt| {
 }
 
 precedence :: |ctxt: *Ctxt, precedence: Precedence| {
-    
+
 }
 
 expr :: |ctxt: *Ctxt| {
