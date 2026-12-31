@@ -1,0 +1,136 @@
+Opcode :: enum {
+    OP_CONSTANT;
+    OP_NEG;
+    OP_ADD;
+    OP_SUB;
+    OP_MUL;
+    OP_DIV;
+    OP_REM;
+    OP_RETURN;
+}
+
+Chunk :: struct {
+    count: u64;
+    capacity: u64;
+    lines: *u64;
+    code: *u8;
+    constants: ValueArray;
+}
+
+new_chunk :: || -> Chunk {
+    return Chunk.{
+        count = 0,
+        capacity = 0,
+        lines = nil,
+        code = nil,
+        constants = new_value_array()
+    };
+}
+
+write_chunk :: |chunk: *Chunk, byte: u8, line: u64| {
+    if chunk.*.capacity == 0 {
+        chunk.*.capacity = 1;
+        chunk.*.code = alloc(1) as *u8;
+        chunk.*.lines = alloc(size_of(u64)) as *u64;
+    } else {
+        if chunk.*.capacity < chunk.*.count + 1 {
+            chunk.*.capacity *= 2;
+            chunk.*.code = realloc(
+                chunk.*.code as *void,
+                chunk.*.capacity
+            ) as *u8;
+            chunk.*.lines = realloc(
+                chunk.*.lines as *void,
+                chunk.*.capacity * size_of(u64)
+            ) as *u64;
+        }
+    }
+
+    chunk.*.code[chunk.*.count] = byte;
+    chunk.*.lines[chunk.*.count] = line;
+    chunk.*.count += 1;
+}
+
+free_chunk :: |chunk: *Chunk| {
+    free(chunk.*.code as *void);
+}
+
+read_byte :: |chunk: *Chunk, at: u64| -> u8 {
+    return chunk.*.code[at];
+}
+
+read_constant :: |chunk: *Chunk, at: u8| -> Value {
+    return chunk.*.constants.values[at as u64];
+}
+
+add_constant :: |chunk: *Chunk, value: Value| -> u8 {
+    write_value_array(&chunk.*.constants, value);
+
+    return (chunk.*.constants.count - 1) as u8;
+}
+
+disassemble_chunk :: |chunk: *Chunk, name: []u8| {
+    print("== ");
+    print(name);
+    println(" ==");
+
+    offset: u64 = 0;
+    while offset < chunk.*.count {
+        offset = disassemble_instruction(chunk, offset);
+    }
+}
+
+disassemble_instruction :: |chunk: *Chunk, offset: u64| -> u64 {
+    print_u64(offset);
+    print(" ");
+
+    if (offset > 0 &&
+        chunk.*.lines[offset] == chunk.*.lines[offset - 1]) {
+      print("| ");
+    } else {
+      print_u64(chunk.*.lines[offset]);
+      print(" ");
+    }
+
+    instruction := chunk.*.code[offset];
+
+    case instruction as Opcode {
+        OP_CONSTANT -> {
+            return constant_instruction(chunk, offset);
+        },
+        OP_ADD -> {
+            return simple_instruction("OP_ADD", offset);
+        },
+        OP_SUB -> {
+            return simple_instruction("OP_SUB", offset);
+        },
+        OP_MUL -> {
+            return simple_instruction("OP_MUL", offset);
+        },
+        OP_DIV -> {
+            return simple_instruction("OP_DIV", offset);
+        },
+        OP_RETURN -> {
+            return simple_instruction("OP_RETURN", offset);
+        }
+    } else {
+        print("Unknown opcode: ");
+        print_u8(instruction);
+        println("");
+        return offset + 1;
+    }
+}
+
+simple_instruction :: |name: []u8, offset: u64| -> u64 {
+    print(name);
+    println(" ");
+    return offset + 1;
+}
+
+constant_instruction :: |chunk: *Chunk, offset: u64| -> u64 {
+    print("OP_CONSTANT ");
+    constant := chunk.*.code[offset + 1];
+    print_value(read_constant(chunk, constant));
+    println("");
+    return offset + 2;
+}

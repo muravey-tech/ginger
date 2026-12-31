@@ -1,0 +1,150 @@
+VM :: struct {
+    chunk: *Chunk;
+    ip: u64;
+    stack: [256]Value;
+    stack_top: u64;
+}
+
+InterpretResult :: enum {
+    INTERPRET_OK;
+    INTERPRET_ERROR;
+}
+
+new_vm :: || -> VM {
+    return VM.{
+        chunk = nil,
+        ip = 0,
+        stack_top = 0
+    };
+}
+
+free_vm :: |vm: *VM| {
+    reset_stack(vm);
+    vm.*.chunk = nil;
+}
+
+reset_stack :: |vm: *VM| {
+    vm.*.stack_top = 0;
+}
+
+push :: |vm: *VM, value: Value| {
+    vm.*.stack[vm.*.stack_top] = value;
+    vm.*.stack_top += 1;
+}
+
+pop :: |vm: *VM| -> Value {
+    vm.*.stack_top -= 1;
+    return vm.*.stack[vm.*.stack_top];
+}
+
+interpret :: |ctxt: *Ctxt, src: []u8| -> InterpretResult {
+    chunk := new_chunk();
+    defer free_chunk(&chunk);
+
+    compile(ctxt, &chunk, src);
+
+    ctxt.*.vm.chunk = &chunk;
+    ctxt.*.vm.ip = 0;
+
+    return run(ctxt);
+}
+
+next_byte :: |vm: *VM| -> u8 {
+    byte := read_byte(vm.*.chunk, vm.*.ip);
+    vm.*.ip += 1;
+    return byte;
+}
+
+run :: |ctxt: *Ctxt| -> InterpretResult {
+    vm := &ctxt.*.vm;
+    byte: u8;
+
+    while true {
+        byte = next_byte(vm);
+
+        case byte as Opcode {
+            OP_CONSTANT -> {
+                constant := next_byte(vm);
+                value := read_constant(vm.*.chunk, constant);
+                push(vm, value);
+            },
+            OP_NEG -> {
+                value := pop(vm);
+
+                if is_num(value) {
+                    value := as_num(value);
+
+                    push(vm, num(-value));
+                } else {
+                    return INTERPRET_ERROR;
+                }
+            },
+            OP_ADD -> {
+                rhs := pop(vm);
+                lhs := pop(vm);
+
+                if is_num(lhs) && is_num(rhs) {
+                    lhs := as_num(lhs);
+                    rhs := as_num(rhs);
+
+                    push(vm, num(lhs + rhs));
+                } else {
+                    return INTERPRET_ERROR;
+                }
+            },
+            OP_SUB -> {
+                rhs := pop(vm);
+                lhs := pop(vm);
+
+                if is_num(lhs) && is_num(rhs) {
+                    lhs := as_num(lhs);
+                    rhs := as_num(rhs);
+
+                    print("lhs: ");
+                    print_f64(lhs);
+                    println("");
+
+                    print("rhs: ");
+                    print_f64(rhs);
+                    println("");
+
+
+                    push(vm, num(lhs - rhs));
+                } else {
+                    return INTERPRET_ERROR;
+                }
+            },
+            OP_MUL -> {
+                rhs := pop(vm);
+                lhs := pop(vm);
+
+                if is_num(lhs) && is_num(rhs) {
+                    lhs := as_num(lhs);
+                    rhs := as_num(rhs);
+
+                    push(vm, num(lhs * rhs));
+                } else {
+                    return INTERPRET_ERROR;
+                }
+            },
+            OP_DIV -> {
+                rhs := pop(vm);
+                lhs := pop(vm);
+
+                if is_num(lhs) && is_num(rhs) {
+                    lhs := as_num(lhs);
+                    rhs := as_num(rhs);
+
+                    push(vm, num(lhs / rhs));
+                } else {
+                    return INTERPRET_ERROR;
+                }
+            },
+            OP_RETURN -> {
+                return INTERPRET_OK;
+            }
+        }
+    }
+
+    return INTERPRET_OK;
+}

@@ -1,2 +1,7 @@
-# ginger
-🫚 `clox` implementation in `ant`
+# Ginger
+🫚 Lox-like language implementation in `ant`
+
+# Hello, world!
+```
+putln("Hello, world!");
+```

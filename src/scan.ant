@@ -1,0 +1,331 @@
+Token_Kind :: enum {
+    // Single-character tokens
+    TOKEN_LEFT_PAREN; TOKEN_RIGHT_PAREN;
+    TOKEN_LEFT_BRACE; TOKEN_RIGHT_BRACE;
+    TOKEN_COMMA; TOKEN_DOT; TOKEN_MINUS; TOKEN_PLUS;
+    TOKEN_SEMICOLON; TOKEN_SLASH; TOKEN_STAR;
+
+    // One or two character tokens
+    TOKEN_BANG; TOKEN_BANG_EQUAL;
+    TOKEN_EQUAL; TOKEN_EQUAL_EQUAL;
+    TOKEN_GREATER; TOKEN_GREATER_EQUAL;
+    TOKEN_LESS; TOKEN_LESS_EQUAL;
+
+    // Literals
+    TOKEN_IDENTIFIER; TOKEN_STRING; TOKEN_NUMBER;
+
+    // Keywords
+    TOKEN_AND; TOKEN_CLASS; TOKEN_ELSE; TOKEN_FALSE;
+    TOKEN_FOR; TOKEN_FUN; TOKEN_IF; TOKEN_NIL; TOKEN_OR;
+    TOKEN_RETURN; TOKEN_SUPER; TOKEN_THIS;
+    TOKEN_TRUE; TOKEN_VAR; TOKEN_WHILE;
+
+    TOKEN_ERROR; TOKEN_EOF
+}
+
+Token :: struct {
+    kind: Token_Kind;
+    text: []u8;
+    line: u64
+}
+
+Scanner :: struct {
+    text: []u8;
+    current: u64;
+    line: u64;
+}
+
+new_scanner :: |text: []u8| -> Scanner {
+    return Scanner.{
+        text = text,
+        current = 0,
+        line = 1
+    };
+}
+
+peek :: |scanner: *Scanner, offset: u64| -> u8 {
+    if scanner.*.text.len > scanner.*.current + offset {
+        return scanner.*.text[scanner.*.current + offset];
+    } else {
+        return 0;
+    }
+}
+
+is_at_end :: |scanner: *Scanner| -> bool {
+    return scanner.*.current >= scanner.*.text.len;
+}
+
+is_alpha :: |char: u8| -> bool {
+    return (char >= 'a' && char <= 'z') ||
+            (char >= 'A' && char <= 'Z') ||
+            char == '_';
+}
+
+is_digit :: |char: u8| -> bool {
+    return char >= '0' && char <= '9';
+}
+
+id_to_token_kind :: |id: []u8| -> Token_Kind {
+    kind: Token_Kind = TOKEN_IDENTIFIER;
+
+    case id[0] {
+        'a' -> {
+            if compare_strings(id, "and") == 0 {
+                kind = TOKEN_AND;
+            }
+        },
+        'c' -> {
+            if compare_strings(id, "class") == 0 {
+                kind = TOKEN_CLASS;
+            }
+        },
+        'e' -> {
+            if compare_strings(id, "else") == 0 {
+                kind = TOKEN_ELSE;
+            }
+        },
+        'f' -> {
+            if compare_strings(id, "false") == 0 {
+                kind = TOKEN_FALSE;
+            }
+
+            if compare_strings(id, "for") == 0 {
+                kind = TOKEN_FOR;
+            }
+
+            if compare_strings(id, "fun") == 0 {
+                kind = TOKEN_FUN;
+            }
+        },
+        'i' -> {
+            if compare_strings(id, "if") == 0 {
+                kind = TOKEN_IF;
+            }
+        },
+        'n' -> {
+            if compare_strings(id, "nil") == 0 {
+                kind = TOKEN_NIL;
+            }
+        },
+        'o' -> {
+            if compare_strings(id, "or") == 0 {
+                kind = TOKEN_OR;
+            }
+        },
+        'r' -> {
+            if compare_strings(id, "return") == 0 {
+                kind = TOKEN_RETURN;
+            }
+        },
+        's' -> {
+            if compare_strings(id, "super") == 0 {
+                kind = TOKEN_SUPER;
+            }
+        },
+        't' -> {
+            if compare_strings(id, "this") == 0 {
+                kind = TOKEN_THIS;
+            }
+
+            if compare_strings(id, "true") == 0 {
+                kind = TOKEN_TRUE;
+            }
+        },
+        'v' -> {
+            if compare_strings(id, "var") == 0 {
+                kind = TOKEN_VAR;
+            }
+        },
+        'w' -> {
+            if compare_strings(id, "while") == 0 {
+                kind = TOKEN_WHILE;
+            }
+        }
+    }
+
+    return kind;
+}
+
+scan_id_or_keyword :: |scanner: *Scanner, token: *Token| {
+    start := scanner.*.current;
+
+    while !is_at_end(scanner) {
+        char := peek(scanner, 0);
+
+        if is_alpha(char) || is_digit(char) {
+            scanner.*.current += 1;
+        } else {
+            break;
+        }
+    }
+
+    end := scanner.*.current;
+
+    text := slice_string(scanner.*.text, start, end);
+
+    token.*.kind = id_to_token_kind(text);
+    token.*.text = text;
+}
+
+scan_number :: |scanner: *Scanner, token: *Token| {
+    start := scanner.*.current;
+
+    while !is_at_end(scanner) {
+        if is_digit(peek(scanner, 0)) {
+            scanner.*.current += 1;
+        } else {
+            break;
+        }
+    }
+
+    end := scanner.*.current;
+
+    token.*.kind = TOKEN_NUMBER;
+    token.*.text = slice_string(scanner.*.text, start, end);
+}
+
+skip_trivia :: |scanner: *Scanner| {
+    while true {
+        case peek(scanner, 0) {
+            '\n' -> {
+                scanner.*.current += 1;
+                scanner.*.line += 1;
+            },
+            '\t' -> {
+                scanner.*.current += 1;
+            },
+            '\r' -> {
+                scanner.*.current += 1;
+            },
+            ' ' -> {
+                scanner.*.current += 1;
+            },
+            '/' -> {
+                if peek(scanner, 1) == '/' {
+                    while peek(scanner, 0) != '\n' {
+                        scanner.*.current += 1;
+                    }
+                }
+            }
+        } else {
+            break;
+        }
+    }
+}
+
+scan_token :: |scanner: *Scanner| -> Token {
+    skip_trivia(scanner);
+
+    token: Token = Token.{
+        line = scanner.*.line
+    };
+
+    if is_at_end(scanner) {
+        token.kind = TOKEN_EOF;
+        return token;
+    }
+
+    char := scanner.*.text[scanner.*.current];
+    case char {
+        '(' -> {
+            token.kind = TOKEN_LEFT_PAREN;
+            token.text = "(";
+        },
+        ')' -> {
+            token.kind = TOKEN_RIGHT_PAREN;
+            token.text = ")";
+        },
+        '{' -> {
+            token.kind = TOKEN_LEFT_BRACE;
+            token.text = "{";
+        },
+        '}' -> {
+            token.kind = TOKEN_RIGHT_BRACE;
+            token.text = "}";
+        },
+        ',' -> {
+            token.kind = TOKEN_COMMA;
+            token.text = ",";
+        },
+        '.' -> {
+            token.kind = TOKEN_DOT;
+            token.text = ".";
+        },
+        '-' -> {
+            token.kind = TOKEN_MINUS;
+            token.text = "-";
+        },
+        '+' -> {
+            token.kind = TOKEN_PLUS;
+            token.text = "+";
+        },
+        ';' -> {
+            token.kind = TOKEN_SEMICOLON;
+            token.text = ";";
+        },
+        '/' -> {
+            token.kind = TOKEN_SLASH;
+            token.text = "/";
+        },
+        '*' -> {
+            token.kind = TOKEN_STAR;
+            token.text = "*";
+        },
+        '!' -> {
+            if peek(scanner, 1) == '=' {
+                token.kind = TOKEN_BANG_EQUAL;
+                token.text = "!=";
+
+                scanner.*.current += 1;
+            } else {
+                token.kind = TOKEN_BANG;
+                token.text = "!";
+            }
+        },
+        '=' -> {
+            if peek(scanner, 1) == '=' {
+                token.kind = TOKEN_EQUAL_EQUAL;
+                token.text = "==";
+
+                scanner.*.current += 1;
+            } else {
+                token.kind = TOKEN_EQUAL;
+                token.text = "=";
+            }
+        },
+        '>' -> {
+            if peek(scanner, 1) == '=' {
+                token.kind = TOKEN_GREATER_EQUAL;
+                token.text = ">=";
+
+                scanner.*.current += 1;
+            } else {
+                token.kind = TOKEN_GREATER;
+                token.text = ">";
+            }
+        },
+        '<' -> {
+            if peek(scanner, 1) == '=' {
+                token.kind = TOKEN_LESS_EQUAL;
+                token.text = "<=";
+
+                scanner.*.current += 1;
+            } else {
+                token.kind = TOKEN_LESS;
+                token.text = "<";
+            }
+        },
+    } else {
+        if is_digit(char) {
+            scan_number(scanner, &token);
+        } else if is_alpha(char) {
+            scan_id_or_keyword(scanner, &token);
+        } else {
+            error(scanner.*.line, concat_strings("unknown char: ", char_to_str(char)));
+        }
+    }
+
+    scanner.*.current += 1;
+
+    return token;
+}
