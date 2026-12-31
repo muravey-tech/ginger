@@ -1,0 +1,8 @@
+Parser :: struct {
+    current: Token;
+    previous: Token;
+}
+
+compile :: |vm: *VM, chunk: *Chunk, src: []u8| -> bool {
+    return true;
+}

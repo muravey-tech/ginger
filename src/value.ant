@@ -1,0 +1,70 @@
+ValueKind :: enum {
+    NUM
+}
+
+Value :: struct {
+    kind: ValueKind;
+    ptr: *void;
+}
+
+is_num :: |value: Value| -> bool {
+    return value.kind == NUM;
+}
+
+as_num :: |value: Value| -> f64 {
+    return (value.ptr as *f64).*;
+}
+
+num :: |value: f64| -> Value {
+    ptr := alloc(size_of(f64)) as *f64;
+    ptr.* = value;
+
+    return Value.{
+        kind = NUM,
+        ptr = ptr as *void
+    };
+}
+
+print_value :: |value: Value| {
+    case value.kind {
+        NUM -> {
+            print_f64(as_num(value));
+        }
+    }
+}
+
+ValueArray :: struct {
+    capacity: u64;
+    count: u64;
+    values: *Value;
+}
+
+new_value_array :: || -> ValueArray {
+    return ValueArray.{
+        capacity = 0,
+        count = 0,
+        values = nil
+    };
+}
+
+write_value_array :: |array: *ValueArray, value: Value| {
+    if array.*.capacity == 0 {
+        array.*.capacity = 1;
+        array.*.values = alloc(size_of(Value)) as *Value;
+    } else {
+        if array.*.capacity < array.*.count + 1 {
+            array.*.capacity *= 2;
+            array.*.values = realloc(
+                array.*.values as *void,
+                array.*.capacity * size_of(Value)
+            ) as *Value;
+        }
+    }
+
+    array.*.values[array.*.count] = value;
+    array.*.count += 1;
+}
+
+free_value_array :: |array: *ValueArray| {
+    free(array.*.values as *void);
+}

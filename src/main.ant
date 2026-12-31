@@ -1,0 +1,40 @@
+error :: |line: u64, text: []u8| {
+    print("error on line ");
+    print_u64(line);
+    print(": ");
+    println(text);
+    exit(1);
+}
+
+main :: || {
+    /*
+    vm := new_vm();
+    chunk := new_chunk();
+
+    a := add_constant(&chunk, num(123.0));
+    b := add_constant(&chunk, num(23.0));
+
+    write_chunk(&chunk, OP_CONSTANT as u8, 0);
+    write_chunk(&chunk, a as u8, 0);
+
+    write_chunk(&chunk, OP_CONSTANT as u8, 0);
+    write_chunk(&chunk, b as u8, 0);
+
+    write_chunk(&chunk, OP_SUB as u8, 0);
+    write_chunk(&chunk, OP_RETURN as u8, 0);
+
+    disassemble_chunk(&chunk, "main");
+    interpret(&vm, &chunk);
+
+    print_value(pop(&vm));
+    println("");
+
+    free_chunk(&chunk);
+    */
+    scanner := new_scanner("123 abc - + ! == while");
+    while true {
+        token := scan_token(&scanner);
+        if token.kind == TOKEN_EOF { break; }
+        println(token.text);
+    }
+}
