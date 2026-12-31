@@ -3,6 +3,20 @@ Compiler :: struct {
     compiling_chunk: *Chunk;
 }
 
+Precedence :: enum {
+  PREC_NONE;
+  PREC_ASSIGNMENT;  // =
+  PREC_OR;          // or
+  PREC_AND;         // and
+  PREC_EQUALITY;    // == !=
+  PREC_COMPARISON;  // < > <= >=
+  PREC_TERM;        // + -
+  PREC_FACTOR;      // * /
+  PREC_UNARY;       // ! -
+  PREC_CALL;        // . ()
+  PREC_PRIMARY;
+}
+
 Parser :: struct {
     scanner: Scanner;
     current: Token;
@@ -43,10 +57,62 @@ number :: |ctxt: *Ctxt, value: Value| {
     emit_constant(ctxt, num(value));
 }
 
+group_expr :: |ctxt: *Ctxt| {
+    expr(ctxt);
+    expect(
+        &ctxt.*.compiler.parser,
+        TOKEN_RIGHT_PAREN,
+        "expected `)` after expression"
+    );
+}
+
+atom_expr :: |ctxt: *Ctxt| {
+
+}
+
+unary_expr :: |ctxt: *Ctxt| {
+    op := ctxt.*.compiler.parser.previous;
+    expr(ctxt);
+
+    case op.kind {
+        TOKEN_MINUS -> {
+            emit_byte(ctxt, OP_NEG as u8);
+        }
+    }
+}
+
+binary_expr :: |ctxt: *Ctxt| {
+    op := ctxt.*.compiler.parser.previous;
+    rule := get_rule(op);
+
+    parse_precedence((rule.*.precedence as u8 + 1) as Precedence);
+
+    case op.kind {
+        TOKEN_PLUS -> {
+            emit_byte(OP_ADD as u8);
+        },
+        TOKEN_MINUS -> {
+            emit_byte(OP_SUB as u8);
+        },
+        TOKEN_STAR -> {
+            emit_byte(OP_MUL as u8);
+        },
+        TOKEN_SLASH -> {
+            emit_byte(OP_DIV as u8);
+        }
+    }
+}
+
+precedence :: |ctxt: *Ctxt, precedence: Precedence| {
+    
+}
+
+expr :: |ctxt: *Ctxt| {
+    precedence(PREC_ASSIGNMENT);
+}
+
 compile :: |ctxt: *Ctxt, chunk: *Chunk, src: []u8| {
     ctxt.*.compiler.compiling_chunk = chunk;
-
-
 
     emit_byte(ctxt, OP_RETURN as u8);
 }
