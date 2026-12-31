@@ -23,8 +23,8 @@ main :: || {
     vm := new_vm();
     chunk := new_chunk();
 
-    a := add_constant(&chunk, num(123.0));
-    b := add_constant(&chunk, num(23.0));
+    a := add_constant(&chunk, num_value(123.0));
+    b := add_constant(&chunk, num_value(23.0));
 
     write_chunk(&chunk, OP_CONSTANT as u8, 0);
     write_chunk(&chunk, a as u8, 0);

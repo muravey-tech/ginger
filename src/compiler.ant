@@ -88,9 +88,23 @@ atom_expr :: |ctxt: *Ctxt| {
     tok := bump(ctxt);
     case tok.kind {
         TOKEN_NUMBER -> {
-            value := num(str_to_f64(tok.text));
+            value := num_value(str_to_f64(tok.text));
+            emit_constant(ctxt, value);
+        },
+        TOKEN_TRUE -> {
+            value := bool_value(true);
+            emit_constant(ctxt, value);
+        },
+        TOKEN_FALSE -> {
+            value := bool_value(false);
+            emit_constant(ctxt, value);
+        },
+        TOKEN_NIL -> {
+            value := nil_value();
             emit_constant(ctxt, value);
         }
+    } else {
+        error(tok.line, concat_strings("unexpected token: ", tok.text));
     }
 }
 
@@ -102,6 +116,11 @@ unary_expr :: |ctxt: *Ctxt| {
             bump(ctxt);
             atom_expr(ctxt);
             emit_byte(ctxt, OP_NEG as u8);
+        },
+        TOKEN_BANG -> {
+            bump(ctxt);
+            atom_expr(ctxt);
+            emit_byte(ctxt, OP_NOT as u8);
         }
     } else {
         atom_expr(ctxt);

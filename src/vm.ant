@@ -73,10 +73,10 @@ run :: |ctxt: *Ctxt| -> InterpretResult {
             OP_NEG -> {
                 value := pop(vm);
 
-                if is_num(value) {
-                    value := as_num(value);
+                if is_num_value(value) {
+                    value := as_num_value(value);
 
-                    push(vm, num(-value));
+                    push(vm, num_value(-value));
                 } else {
                     return INTERPRET_ERROR;
                 }
@@ -85,11 +85,11 @@ run :: |ctxt: *Ctxt| -> InterpretResult {
                 rhs := pop(vm);
                 lhs := pop(vm);
 
-                if is_num(lhs) && is_num(rhs) {
-                    lhs := as_num(lhs);
-                    rhs := as_num(rhs);
+                if is_num_value(lhs) && is_num_value(rhs) {
+                    lhs := as_num_value(lhs);
+                    rhs := as_num_value(rhs);
 
-                    push(vm, num(lhs + rhs));
+                    push(vm, num_value(lhs + rhs));
                 } else {
                     return INTERPRET_ERROR;
                 }
@@ -98,9 +98,9 @@ run :: |ctxt: *Ctxt| -> InterpretResult {
                 rhs := pop(vm);
                 lhs := pop(vm);
 
-                if is_num(lhs) && is_num(rhs) {
-                    lhs := as_num(lhs);
-                    rhs := as_num(rhs);
+                if is_num_value(lhs) && is_num_value(rhs) {
+                    lhs := as_num_value(lhs);
+                    rhs := as_num_value(rhs);
 
                     print("lhs: ");
                     print_f64(lhs);
@@ -111,7 +111,7 @@ run :: |ctxt: *Ctxt| -> InterpretResult {
                     println("");
 
 
-                    push(vm, num(lhs - rhs));
+                    push(vm, num_value(lhs - rhs));
                 } else {
                     return INTERPRET_ERROR;
                 }
@@ -120,11 +120,11 @@ run :: |ctxt: *Ctxt| -> InterpretResult {
                 rhs := pop(vm);
                 lhs := pop(vm);
 
-                if is_num(lhs) && is_num(rhs) {
-                    lhs := as_num(lhs);
-                    rhs := as_num(rhs);
+                if is_num_value(lhs) && is_num_value(rhs) {
+                    lhs := as_num_value(lhs);
+                    rhs := as_num_value(rhs);
 
-                    push(vm, num(lhs * rhs));
+                    push(vm, num_value(lhs * rhs));
                 } else {
                     return INTERPRET_ERROR;
                 }
@@ -133,11 +133,11 @@ run :: |ctxt: *Ctxt| -> InterpretResult {
                 rhs := pop(vm);
                 lhs := pop(vm);
 
-                if is_num(lhs) && is_num(rhs) {
-                    lhs := as_num(lhs);
-                    rhs := as_num(rhs);
+                if is_num_value(lhs) && is_num_value(rhs) {
+                    lhs := as_num_value(lhs);
+                    rhs := as_num_value(rhs);
 
-                    push(vm, num(lhs / rhs));
+                    push(vm, num_value(lhs / rhs));
                 } else {
                     return INTERPRET_ERROR;
                 }

@@ -1,4 +1,6 @@
 ValueKind :: enum {
+    BOOL;
+    NIL;
     NUM
 }
 
@@ -7,15 +9,15 @@ Value :: struct {
     ptr: *void;
 }
 
-is_num :: |value: Value| -> bool {
+is_num_value :: |value: Value| -> bool {
     return value.kind == NUM;
 }
 
-as_num :: |value: Value| -> f64 {
+as_num_value :: |value: Value| -> f64 {
     return (value.ptr as *f64).*;
 }
 
-num :: |value: f64| -> Value {
+num_value :: |value: f64| -> Value {
     ptr := alloc(size_of(f64)) as *f64;
     ptr.* = value;
 
@@ -25,10 +27,39 @@ num :: |value: f64| -> Value {
     };
 }
 
+is_bool_value :: |value: Value| -> bool {
+    return value.kind == NUM;
+}
+
+as_bool_value :: |value: Value| -> bool {
+    return (value.ptr as *bool).*;
+}
+
+bool_value :: |value: bool| -> Value {
+    ptr := alloc(size_of(bool)) as *bool;
+    ptr.* = value;
+
+    return Value.{
+        kind = BOOL,
+        ptr = ptr as *void
+    };
+}
+
+is_nil :: |value: Value| -> bool {
+    return value.kind == NIL;
+}
+
+nil_value :: || -> Value {
+    return Value.{
+        kind = NIL,
+        ptr = nil
+    };
+}
+
 print_value :: |value: Value| {
     case value.kind {
         NUM -> {
-            print_f64(as_num(value));
+            print_f64(as_num_value(value));
         }
     }
 }

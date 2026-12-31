@@ -1,6 +1,7 @@
 Opcode :: enum {
     OP_CONSTANT;
     OP_NEG;
+    OP_NOT;
     OP_ADD;
     OP_SUB;
     OP_MUL;
@@ -97,6 +98,12 @@ disassemble_instruction :: |chunk: *Chunk, offset: u64| -> u64 {
     case instruction as Opcode {
         OP_CONSTANT -> {
             return constant_instruction(chunk, offset);
+        },
+        OP_NEG -> {
+            return simple_instruction("OP_NEG", offset);
+        },
+        OP_NOT -> {
+            return simple_instruction("OP_NOT", offset);
         },
         OP_ADD -> {
             return simple_instruction("OP_ADD", offset);
