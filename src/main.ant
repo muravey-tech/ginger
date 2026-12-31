@@ -1,3 +1,8 @@
+Ctxt :: struct {
+    compiler: Compiler;
+    vm: VM;
+}
+
 error :: |line: u64, text: []u8| {
     print("error on line ");
     print_u64(line);

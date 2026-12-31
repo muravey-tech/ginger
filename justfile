@@ -16,6 +16,7 @@ build:
         {{std}}/sys.ant \
         {{std}}/fs.ant \
         --linker-flags="intrinsics.o" \
+        --print-inner timings \
         -o main
     rm main.o
     rm intrinsics.o

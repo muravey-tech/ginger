@@ -1,8 +1,52 @@
+Compiler :: struct {
+    parser: Parser;
+    compiling_chunk: *Chunk;
+}
+
 Parser :: struct {
+    scanner: Scanner;
     current: Token;
     previous: Token;
 }
 
-compile :: |vm: *VM, chunk: *Chunk, src: []u8| -> bool {
-    return true;
+bump :: |parser: *Parser| -> Token {
+    parser.*.previous = parser.*.current;
+    parser.*.current = scan_token(&parser.*.scanner);
+
+    return parser.*.previous;
+}
+
+expect :: |parser: *Parser, tk: Token_Kind, message: []u8| {
+    if parser.*.current.kind == tk {
+        bump(parser);
+    } else {
+        error(parser.*.current.line, message);
+    }
+}
+
+emit_byte :: |ctxt: *Ctxt, byte: u8| {
+    write_chunk(ctxt.*.compiler.compiling_chunk, byte, ctxt.*.compiler.parser.previous.line);
+}
+
+make_constant :: |ctxt: *Ctxt, value: Value| -> u8 {
+    return add_constant(ctxt.*.compiler.compiling_chunk, value);
+}
+
+emit_constant :: |ctxt: *Ctxt, value: Value| {
+    constant := make_constant(ctxt, value);
+    emit_byte(ctxt, OP_CONSTANT as u8);
+    emit_byte(ctxt, constant);
+}
+
+number :: |ctxt: *Ctxt, value: Value| {
+    value := str_to_f64(ctxt.*.compiler.parser.previous.text);
+    emit_constant(ctxt, num(value));
+}
+
+compile :: |ctxt: *Ctxt, chunk: *Chunk, src: []u8| {
+    ctxt.*.compiler.compiling_chunk = chunk;
+
+
+
+    emit_byte(ctxt, OP_RETURN as u8);
 }
