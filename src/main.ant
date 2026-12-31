@@ -3,6 +3,13 @@ Ctxt :: struct {
     vm: VM;
 }
 
+new_ctxt :: || -> Ctxt {
+    return Ctxt.{
+        compiler = new_compiler(),
+        vm = new_vm(),
+    };
+}
+
 error :: |line: u64, text: []u8| {
     print("error on line ");
     print_u64(line);
@@ -36,10 +43,22 @@ main :: || {
 
     free_chunk(&chunk);
     */
-    scanner := new_scanner("123 abc - + ! == while");
+
+    /*
+    scanner := new_scanner("12 + 24 * 8");
     while true {
         token := scan_token(&scanner);
         if token.kind == TOKEN_EOF { break; }
+        println("==");
         println(token.text);
-    }
+        print_u8(token.kind as u8);
+        println("");
+    }*/
+
+    ctxt := new_ctxt();
+
+    interpret(&ctxt, "12 + 24 * 8");
+
+    print_value(pop(&ctxt.vm));
+    println("");
 }

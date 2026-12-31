@@ -46,6 +46,8 @@ interpret :: |ctxt: *Ctxt, src: []u8| -> InterpretResult {
     ctxt.*.vm.chunk = &chunk;
     ctxt.*.vm.ip = 0;
 
+    disassemble_chunk(&chunk, "test");
+
     return run(ctxt);
 }
 
